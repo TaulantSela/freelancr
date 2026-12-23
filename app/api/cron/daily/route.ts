@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { runDailyJobs } from "@/lib/cron/jobs";
+import { jobsFailed, pingHeartbeat } from "@/lib/cron/heartbeat";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,19 @@ function authorized(header: string | null): boolean {
   return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
 }
 
+// The run ends with the heartbeat (lib/cron/heartbeat.ts): /fail when a job
+// failed or the run threw, so the heartbeat service hears about it at once
+// instead of only when the next call is late.
 export async function GET(request: Request) {
   if (!authorized(request.headers.get("authorization"))) {
     return new Response("Unauthorized", { status: 401 });
   }
-  return Response.json(await runDailyJobs(new Date()));
+  let result: Awaited<ReturnType<typeof runDailyJobs>>;
+  try {
+    result = await runDailyJobs(new Date());
+  } catch (error) {
+    await pingHeartbeat(true);
+    throw error;
+  }
+  return Response.json({ ...result, heartbeat: await pingHeartbeat(jobsFailed(result.ran)) });
 }
