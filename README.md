@@ -109,8 +109,9 @@ is. Freelancr puts the invoices and the local tax picture in one place.
   A backup is built in memory, which is fine up to a few hundred MB of data,
   attachments included. A restore needs the database at the backup's
   migration level. A failed backup is emailed to `ALERT_EMAIL` (and the
-  cron's result says `"backup": {"failed": 1}`); if the cron stops running
-  altogether, nothing notices.
+  cron's result says `"backup": {"failed": 1}`). If the cron stops running
+  altogether, only a heartbeat service notices (`HEARTBEAT_URL`, under
+  "Email").
 - **The legal pages aren't reviewed by a lawyer.**
 
 ## How it works
@@ -271,6 +272,7 @@ send something say so.
 | `CRON_SECRET` | The bearer token Vercel Cron sends to `/api/cron/daily`; anything else gets a 401 |
 | `EMAIL_DAILY_CAP` | Optional: at most this many emails in any 24 hours, for all users together (default 100) |
 | `ALERT_EMAIL` | Optional: where the daily cron reports a failed backup or demo refresh |
+| `HEARTBEAT_URL` | Optional: a dead man's switch, such as a free [healthchecks.io](https://healthchecks.io) check with a period of 1 day. The daily cron calls it after every run, with `/fail` after it when a job failed; the service emails you when a day goes by without a call |
 
 `RESEND_API_BASE` exists only so tests can point the API at a local stub.
 To run the cron by hand:

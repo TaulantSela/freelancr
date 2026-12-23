@@ -121,7 +121,7 @@ export default async function LandingPage() {
               <Link href="/terms" className="hover:text-foreground transition-colors">
                 {t.legal.terms}
               </Link>
-              <span>© 2026 Freelancr</span>
+              <span>© {new Date().getFullYear()} Freelancr</span>
             </div>
           </div>
         </div>
